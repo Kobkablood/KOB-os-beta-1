@@ -1,0 +1,45 @@
+name: Проверка ISO
+
+# Запускает готовые образы в эмуляторе: живая система, установка на пустой диск, запуск с диска.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tests/**, .github/workflows/test-iso.yml]
+  workflow_run:
+    workflows: ["KOBos 1 ISO"]
+    types: [completed]
+
+permissions:
+  contents: write     # черновик релиза виден только с этим правом
+
+jobs:
+  vm:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [debian, ubuntu, arch]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Эмулятор
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update -q; sudo apt-get install -y -q qemu-system-x86 qemu-utils ovmf imagemagick
+          sudo chmod 666 /dev/kvm
+      - name: Скачать ISO из релиза
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download v1.0 -p 'kobos-1-${{ matrix.base }}-amd64.iso*'
+          sha256sum -c kobos-1-${{ matrix.base }}-amd64.iso.sha256
+      - name: Проверить
+        run: python3 tests/vm.py kobos-1-${{ matrix.base }}-amd64.iso shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proverka-${{ matrix.base }}
+          path: shots
