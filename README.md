@@ -1,158 +1,48 @@
-# KOB-os-1
+# KOBos 1
 
-🚀 KOBos Beta 1 — How to Run the Operating System
+Своя система на Linux с рабочим столом из стекла. Один и тот же KOBos на трёх основах.
 
-KOBos is an independent Linux distribution based on Debian 13 Trixie, featuring the XFCE desktop environment.
+- Сайт, видео и демо в браузере: https://kobos-download.pages.dev
+- Скачать ISO: [релиз KOBos 1](https://github.com/Kobkablood/KOB-os-beta-1/releases/tag/v1.0)
 
-This guide explains how to download, boot, install, and test KOBos.
+| Файл | Основа | Кому подойдёт |
+|---|---|---|
+| `kobos-1-debian-amd64.iso` | Debian 13 | Самая спокойная, редко меняется |
+| `kobos-1-ubuntu-amd64.iso` | Ubuntu 26.04 | Свежее ядро и драйверы |
+| `kobos-1-arch-amd64.iso` | Arch Linux | Всё самое новое |
 
-📥 1. Download KOBos
+Нужен компьютер x86_64 (не Mac на M1 и новее), 4 ГБ памяти, флешка от 4 ГБ.
 
-Download the KOBos ISO image:
+## Попробовать в VirtualBox
+Новая машина: Linux 64-bit, 4 ГБ памяти, 2-4 процессора, диск 30 ГБ, видеопамять 128 МБ. В «Носители» выбрать ISO и включить.
 
-File: kobos-beta1-amd64.hybrid.iso
+## Запустить с флешки
+1. Скопируйте с флешки свои файлы: **она сотрётся целиком**.
+2. balenaEtcher: выбрать ISO, выбрать флешку, Flash.
+3. Выключите в BIOS **Secure Boot**. Если на Windows включён BitLocker, сначала сохраните его ключ восстановления.
+4. Перезагрузите, откройте меню загрузки (F12, F11, F8 или Esc) и выберите флешку.
 
-Architecture: AMD64 (64-bit)
+С флешки система работает без пароля и не меняет компьютер. Созданные файлы после выключения пропадут. Если система спросит, логин `kobos`, пароль `live`.
 
-Format: Hybrid ISO
+## Установить на диск
+Значок «Установить KOBos» на рабочем столе.
 
-Make sure the ISO file has been downloaded completely.
+**Выбранный диск стирается целиком, вместе с Windows и всеми файлами.** Поставить рядом с Windows на тот же диск нельзя. Сначала попробуйте на пустом диске в VirtualBox.
 
-💻 2. Run KOBos using VirtualBox
+## Если что-то не так
+- Чёрный экран: в меню загрузки выберите «KOBos: safe graphics».
+- Окна мерцают в VirtualBox: Настройки, «Окна», вид «Простой».
+- Установка не удалась: подробности в `/var/log/kobos-setup.log`.
+- Нашли ошибку: [напишите сюда](https://github.com/Kobkablood/KOB-os-beta-1/issues).
 
-Recommended for first-time users.
+## Собрать ISO самому
+На Ubuntu или Debian, свободно 40 ГБ:
 
-Install VirtualBox.
+    sudo bash kobos-iso.sh debian      # или ubuntu, arch, all
 
-Open VirtualBox.
+Готовые файлы появятся в папке `kobos-iso`. То же самое делает GitHub: вкладка Actions, «KOBos 1 ISO».
 
-Click New.
+`kobos-build.sh` это старая сборка Beta 1.
 
-Name: KOBos Beta 1.
-
-Type: Linux.
-
-Version: Debian (64-bit).
-
-Configure the virtual machine:
-
-RAM: 4096 MB
-
-CPUs: 2
-
-Video Memory: 128 MB
-
-Create a virtual hard disk if required.
-
-Open Settings → Storage.
-
-Attach kobos-beta1-amd64.hybrid.iso as a virtual optical disk.
-
-Start the virtual machine.
-
-🐧 3. Run KOBos using QEMU (Linux)
-
-Install QEMU:
-
-sudo apt update
-sudo apt install qemu-system-x86 -y
-
-Start KOBos:
-
-qemu-system-x86_64 \
-  -m 4096 \
-  -smp 2 \
-  -cdrom kobos-beta1-amd64.hybrid.iso \
-  -boot d
-
-💿 4. Boot KOBos from a USB Drive
-
-Prepare a USB drive with at least 8 GB of storage.
-
-Download balenaEtcher.
-
-Select the KOBos ISO image.
-
-Select your USB drive.
-
-Click Flash.
-
-Restart your computer.
-
-Open the Boot Menu.
-
-Select your USB drive.
-
-⚠️ WARNING: Flashing the ISO will erase all data on the selected USB drive. Make sure you select the correct device.
-
-⚙️ 5. Install KOBos
-
-If the Calamares installer is included in the ISO:
-
-Boot from the KOBos ISO.
-
-Wait for the Live System to load.
-
-Open the Calamares installer, if available.
-
-Follow the installation instructions.
-
-Select the target disk.
-
-Complete the installation.
-
-Restart your computer.
-
-⚠️ Installing with disk formatting may erase existing data. We recommend testing KOBos in a virtual machine first.
-
-🧪 6. Beta 1 Testing
-
-We appreciate your help testing KOBos!
-
-Please check:
-
-Does KOBos boot successfully?
-
-Does the XFCE desktop environment work?
-
-Do the mouse and keyboard work?
-
-Does the internet connection work?
-
-Do system applications launch correctly?
-
-Does the Calamares installer work (if included)?
-
-If you find a bug, please create a GitHub Issue and describe the problem.
-
-📢 Feedback & Contributions
-
-KOBos is continuously evolving. Your feedback, bug reports, and suggestions help us improve the operating system.
-
-Thank you for testing KOBos!
-
-KOBos — Your System. Your Rules. 🚀
-
-Project information
-
-Details
-
-Version
-
-Beta 1
-
-Base
-
-Debian 13 Trixie
-
-Architecture
-
-AMD64 (64-bit)
-
-Desktop Environment
-
-XFCE 4
-
-Installer
-
-Calamares (if included)
+## In English
+KOBos 1 is a Linux desktop with a glass look, built on Debian 13, Ubuntu 26.04 or Arch Linux. Write the ISO to a USB stick with balenaEtcher, turn off Secure Boot and boot from it. The installer **erases the whole selected disk**.
