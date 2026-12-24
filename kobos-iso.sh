@@ -10905,8 +10905,10 @@ build_arch() {
   if [ -z "${KOBOS_LIGHT:-}" ]; then in_ pacman -S --noconfirm --needed libreoffice-fresh libreoffice-fresh-ru libreoffice-fresh-uk libreoffice-fresh-de gimp hunspell-de hunspell-en_us; fi
   kobos_in Arch
   if [ -z "${KOBOS_LIGHT:-}" ]; then in_ pacman -Rns --noconfirm thunderbird; in_ pacman -S --noconfirm --needed geary; fi      # почта Geary, как в Ubuntu: Thunderbird не помещается в 2 ГБ
-  # чужие языки, справка для программистов и старые прошивки NVIDIA: без них образ меньше 2 ГБ, а после обновления пакетов они вернутся сами
-  CUT=('usr/share/locale/!(ru|uk|de|en*|locale.alias)' 'usr/share/help/!(C|ru|uk|de)' 'usr/share/doc/*' 'usr/share/gtk-doc/*' 'usr/share/gir-1.0/*' 'usr/share/info/*' 'usr/lib/firmware/nvidia/*/gsp/*535*')
+  # чужие языки, справка и библиотеки для программистов, старые прошивки NVIDIA: без них образ меньше 2 ГБ, а после обновления пакетов они вернутся сами
+  CUT=('usr/share/locale/!(ru|uk|de|en*|locale.alias)' 'usr/share/help/!(C|ru|uk|de)' 'usr/share/doc/*' 'usr/share/gtk-doc/*' 'usr/share/gir-1.0/*' 'usr/share/info/*' 'usr/lib/firmware/nvidia/*/gsp/*535*'
+    'usr/share/man/man3/*' 'usr/share/man/!(man*|ru|uk|de)' 'usr/share/qt6/translations/!(*_ru*|*_uk*|*_de*|*_en*)' 'usr/bin/js140' 'usr/lib/libboost_*.a' 'usr/lib/libgprofng.a' 'usr/lib/libglslang.a' 'usr/lib/python3*/config-*/*.a'
+    'usr/lib/firmware/dpaa2/*' 'usr/lib/firmware/cxgb*/*' 'usr/lib/firmware/bnx2*/*' 'usr/lib/firmware/liquidio/*' 'usr/lib/firmware/netronome/*' 'usr/lib/firmware/qed/*')      # последняя строка: сетевые карты серверов
   echo '%wheel ALL=(ALL:ALL) ALL' > "$R/etc/sudoers.d/10-kobos-wheel"; chmod 440 "$R/etc/sudoers.d/10-kobos-wheel"      # в Arch sudo по умолчанию никому не разрешён
   in_ systemctl enable cups.socket bluetooth.service systemd-timesyncd.service >/dev/null 2>&1 || true
   printf 'MODULES=()\nBINARIES=()\nFILES=()\nHOOKS=(base udev plymouth microcode modconf kms archiso block filesystems keyboard)\nCOMPRESSION="zstd"\n' > "$R/etc/mkinitcpio-live.conf"
