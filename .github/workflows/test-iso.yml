@@ -3,25 +3,24 @@ name: Проверка ISO
 # Запускает готовые образы в эмуляторе: живая система, установка на пустой диск, запуск с диска.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [tests/**, .github/workflows/test-iso.yml]
-  workflow_run:
-    workflows: ["KOBos 1 ISO"]
-    types: [completed]
+    inputs:
+      base:
+        description: Что проверить
+        type: choice
+        options: [all, debian, ubuntu, arch]
+        default: all
 
 permissions:
   contents: write     # черновик релиза виден только с этим правом
 
 jobs:
   vm:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        base: [debian, ubuntu, arch]
+        base: ${{ fromJSON(inputs.base == 'all' && '["debian","ubuntu","arch"]' || format('["{0}"]', inputs.base)) }}
     steps:
       - uses: actions/checkout@v4
       - name: Эмулятор

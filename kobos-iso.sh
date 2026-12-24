@@ -25,7 +25,7 @@ case "$(stat -f -c %T "$WORK")" in ntfs*|fuseblk|vfat|exfat|v9fs|vboxsf|9p) echo
 if ! { mknod "$WORK/.dev" c 1 3 && echo > "$WORK/.dev"; } 2>/dev/null; then rm -f "$WORK/.dev"; echo "Здесь нельзя собирать систему (Colab и обычный Docker не подходят)."; exit 1; fi; rm -f "$WORK/.dev"
 free=$(( $(df -Pk "$WORK" | awk 'NR==2{print $4}') / 1048576 )); [ "$free" -ge 25 ] || { echo "Мало места: свободно $free ГБ, нужно хотя бы 25 (лучше 40)."; exit 1; }
 
-R=""
+R=""; CUT=()
 undo() { [ -n "$R" ] || return 0; for m in dev/pts dev proc sys run; do if mountpoint -q "$R/$m"; then umount -l "$R/$m" || true; fi; done; }
 # Удаляет только папку внутри рабочей папки и только если в ней ничего не подключено
 wipe() { local d="${1:?}"; case "$d" in "${WORK:?}"/?*) ;; *) echo "не удаляю $d"; exit 1;; esac
@@ -10833,7 +10833,7 @@ pack_iso() {   # $1 имя файла, $2 метка, $3 место squashfs в�
   if [ -d "$R/etc/pacman.d/gnupg" ]; then rmdir "$R/etc/pacman.d/gnupg"; fi
   say "Сжимаю систему (10-30 минут)"
   mksquashfs "$R" "$I/$3" -comp zstd -Xcompression-level "${KOBOS_ZSTD:-22}" -b 1M -noappend -no-progress -wildcards -e 'proc/*' 'sys/*' 'dev/*' 'run/*' \
-    'boot/initrd*' 'boot/initramfs*' 'usr/lib/firmware/qcom/*' 'usr/lib/firmware/mellanox/*' 'usr/lib/firmware/mrvl/prestera/*'      # initrd при установке создаётся заново, прошивки серверов и телефонов не нужны
+    'boot/initrd*' 'boot/initramfs*' 'usr/lib/firmware/qcom/*' 'usr/lib/firmware/mellanox/*' 'usr/lib/firmware/mrvl/prestera/*' "${CUT[@]}"      # initrd при установке создаётся заново, прошивки серверов и телефонов не нужны
   if [ -d "$R/usr/share/grub/themes/KOBos" ]; then cp -r "$R/usr/share/grub/themes/KOBos" "$I/boot/grub/themes/"; fi
   cp /usr/share/grub/unicode.pf2 "$I/boot/grub/fonts/"
   { printf 'insmod all_video\ninsmod gfxterm\ninsmod png\ninsmod jpeg\ninsmod gfxmenu\ninsmod linux\ninsmod reboot\ninsmod halt\nloadfont /boot/grub/fonts/unicode.pf2\n'
@@ -10904,6 +10904,9 @@ build_arch() {
     wireless-regdb bluez bluez-utils mesa vulkan-radeon vulkan-intel alsa-utils cups system-config-printer python noto-fonts
   if [ -z "${KOBOS_LIGHT:-}" ]; then in_ pacman -S --noconfirm --needed libreoffice-fresh libreoffice-fresh-ru libreoffice-fresh-uk libreoffice-fresh-de gimp hunspell-de hunspell-en_us; fi
   kobos_in Arch
+  if [ -z "${KOBOS_LIGHT:-}" ]; then in_ pacman -Rns --noconfirm thunderbird; in_ pacman -S --noconfirm --needed geary; fi      # почта Geary, как в Ubuntu: Thunderbird не помещается в 2 ГБ
+  # чужие языки, справка для программистов и старые прошивки NVIDIA: без них образ меньше 2 ГБ, а после обновления пакетов они вернутся сами
+  CUT=('usr/share/locale/!(ru|uk|de|en*|locale.alias)' 'usr/share/help/!(C|ru|uk|de)' 'usr/share/doc/*' 'usr/share/gtk-doc/*' 'usr/share/gir-1.0/*' 'usr/share/info/*' 'usr/lib/firmware/nvidia/*/gsp/*535*')
   echo '%wheel ALL=(ALL:ALL) ALL' > "$R/etc/sudoers.d/10-kobos-wheel"; chmod 440 "$R/etc/sudoers.d/10-kobos-wheel"      # в Arch sudo по умолчанию никому не разрешён
   in_ systemctl enable cups.socket bluetooth.service systemd-timesyncd.service >/dev/null 2>&1 || true
   printf 'MODULES=()\nBINARIES=()\nFILES=()\nHOOKS=(base udev plymouth microcode modconf kms archiso block filesystems keyboard)\nCOMPRESSION="zstd"\n' > "$R/etc/mkinitcpio-live.conf"

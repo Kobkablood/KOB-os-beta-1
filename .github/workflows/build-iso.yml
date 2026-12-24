@@ -1,12 +1,15 @@
 name: KOBos 1 ISO
 
 # Собирает три образа (Debian, Ubuntu, Arch) и кладёт их в черновик релиза v1.0.
-# Запуск: вкладка Actions -> "KOBos 1 ISO" -> Run workflow. Запускается и сам, когда меняется kobos-iso.sh.
+# Запуск: вкладка Actions -> "KOBos 1 ISO" -> Run workflow.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [kobos-iso.sh, .github/workflows/build-iso.yml]
+    inputs:
+      base:
+        description: Что собрать
+        type: choice
+        options: [all, debian, ubuntu, arch]
+        default: all
 
 permissions:
   contents: write
@@ -36,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        base: [debian, ubuntu, arch]
+        base: ${{ fromJSON(inputs.base == 'all' && '["debian","ubuntu","arch"]' || format('["{0}"]', inputs.base)) }}
     steps:
       - uses: actions/checkout@v4
 
