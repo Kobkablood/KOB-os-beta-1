@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Проверка образа KOBos в QEMU: живая система, установка на пустой диск, запуск с диска.
-   python3 tests/vm.py <iso> <папка для снимков>"""
+   python3 tests/vm.py <iso> <папка для снимков>
+   python3 tests/vm.py <iso старой версии> <папка> kobos-install.sh     ставит старую, обновляет и сверяет, что ничего не пропало"""
 import json, os, re, socket, subprocess, sys, time
-ISO, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+ISO, OUT = sys.argv[1], sys.argv[2]; NEW = sys.argv[3] if len(sys.argv) > 3 else None; os.makedirs(OUT, exist_ok=True)
 LOGIN, PASS = 'tester', 'kobos12345'
 CODE, VARS = '/usr/share/OVMF/OVMF_CODE_4M.fd', '/usr/share/OVMF/OVMF_VARS_4M.fd'
 KEYS = {' ': 'spc', '/': 'slash', '-': 'minus', '.': 'dot', '\n': 'ret', '|': 'shift-backslash', '_': 'shift-minus', ';': 'semicolon'}
@@ -30,8 +31,27 @@ if pgrep -f /usr/local/bin/kobos-theme >/dev/null; then echo "THEME: yes"; else 
 '''
 DISK = '#!/bin/sh\nexec >/dev/ttyS0 2>&1\necho; echo KTEST-DISK\n' + INFO + THEME + 'echo KTEST-END; sync\nexit\n'
 
+# обновление: человек поменял настройки, удалил программу и положил файлы; после обновления всё должно остаться
+UP = lambda size: rf'''#!/bin/sh
+exec >/dev/ttyS0 2>&1
+echo; echo KTEST-UP; H=/home/{LOGIN}
+mkdir -p "$H/Documents/Мои игры"; head -c 5000000 /dev/urandom > "$H/Documents/Мои игры/save.dat"; echo hi > $H/note.txt; chown -R {LOGIN}: $H/Documents $H/note.txt
+sudo -u {LOGIN} env HOME=$H kobos-config set dock.size 66; sudo -u {LOGIN} touch $H/.config/kobos/welcome-done
+kobos-admin autologin on {LOGIN}; kobos-admin grub 9 >/dev/null 2>&1
+if command -v apt-get >/dev/null; then apt-get -y -q purge mousepad >/dev/null; else pacman -R --noconfirm mousepad >/dev/null; fi
+snap() {{ find $H/Documents $H/note.txt $H/.config/kobos $H/.config/gtk-3.0 $H/.config/Thunar /etc/passwd /etc/shadow /etc/group /etc/fstab /etc/hostname /etc/sudoers /etc/sudoers.d /etc/lightdm/lightdm.conf.d/70-kobos-autologin.conf /etc/NetworkManager/system-connections -type f 2>/dev/null | sort | while read -r f; do sha256sum "$f"; done; }}
+pk() {{ if command -v dpkg >/dev/null; then dpkg-query -W -f '${{db:Status-Abbrev}} ${{Package}}\n' | grep ^ii; else pacman -Qq; fi | sort; }}
+snap > /tmp/s1; pk > /tmp/p1; head -c {size} /dev/vdc > /tmp/kobos-install.sh
+bash /tmp/kobos-install.sh > /tmp/up.log 2>&1; echo "UPDATE: $?"; grep '  ! ' /tmp/up.log; tail -3 /tmp/up.log
+snap > /tmp/s2; pk > /tmp/p2; if diff /tmp/s1 /tmp/s2; then echo "FILES: same"; else echo "FILES: changed"; fi
+echo "GONE: $(comm -23 /tmp/p1 /tmp/p2 | wc -l) NEW: $(comm -13 /tmp/p1 /tmp/p2 | tr '\n' ' ')"; if command -v mousepad >/dev/null; then echo "REMOVED APP: back"; else echo "REMOVED APP: still removed"; fi
+grep -h '^GRUB_TIMEOUT=' /etc/default/grub.d/kobos.cfg /etc/default/grub 2>/dev/null | tail -1; echo "VERSION: $(cat /usr/lib/kobos/version)"
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/kobos"); import kobosupdate as k; print("CHECK:", k.current(), k.check(), k.live())'
+echo KTEST-END; sync; exit
+'''
+
 class VM:
-    def __init__(s, name, iso=None, disk=None, script=None, uefi=True):
+    def __init__(s, name, iso=None, disk=None, script=None, uefi=True, extra=None):
         s.name, s.ser = name, f'{OUT}/{name}-serial.log'; sk = f'/tmp/{name}.sock'
         if os.path.exists(sk): os.remove(sk)
         a = ['qemu-system-x86_64', '-accel', 'kvm', '-cpu', 'host', '-smp', '3', '-m', '4096', '-vga', 'none', '-device', 'VGA,xres=1920,yres=1080,vgamem_mb=32',
@@ -44,6 +64,7 @@ class VM:
         if disk: a += ['-drive', f'file={disk},format=qcow2,if=virtio,cache=unsafe']
         if script:
             p = f'/tmp/{name}.img'; b = script.encode(); open(p, 'wb').write(b + b'\n' * (1048576 - len(b))); a += ['-drive', f'file={p},format=raw,if=virtio']
+        if extra: a += ['-drive', f'file={extra},format=raw,if=virtio,readonly=on']
         s.p = subprocess.Popen(a, stderr=open(f'{OUT}/{name}-qemu.log', 'w')); s.k = socket.socket(socket.AF_UNIX)
         for _ in range(50):
             try: s.k.connect(sk); break
@@ -75,15 +96,25 @@ class VM:
     def off(s):
         s.q('quit'); s.p.wait(20)
 
+if NEW:                                                             # самозапускаемый файл обновления лежит на отдельном диске
+    size = os.path.getsize(NEW); X = '/tmp/new.img'; b = open(NEW, 'rb').read(); open(X, 'wb').write(b + b'\n' * (-len(b) % 1048576))
 ok = True
 def need(c, msg):
     global ok; print(('ОК   ' if c else 'ПЛОХО ') + msg, flush=True); ok &= bool(c)
 
-v = VM('bios', iso=ISO, uefi=False); time.sleep(6); v.shot('1-bios-menu'); time.sleep(100); v.shot('2-bios-live'); v.off()
+if not NEW: v = VM('bios', iso=ISO, uefi=False); time.sleep(6); v.shot('1-bios-menu'); time.sleep(100); v.shot('2-bios-live'); v.off()
 subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '/tmp/disk.qcow2', '40G'], check=True)
 v = VM('live', iso=ISO, disk='/tmp/disk.qcow2', script=LIVE); time.sleep(120); v.shot('3-uefi-live'); v.console('kobos', 'live', '/dev/vdb')
 need(v.wait('KTEST-END', 1800), 'установка дошла до конца'); L = v.log(); print(L[L.find('KTEST-LIVE'):]); v.shot('4-after-setup')
 need(re.search(r'^P 100', L, re.M), 'установщик сообщил 100%'); need('INTERNET: ok' in L, 'интернет в живой системе'); v.off()
+if NEW:
+    v = VM('up', disk='/tmp/disk.qcow2', script=UP(size), extra=X); time.sleep(75); v.text(PASS + '\n'); time.sleep(50); v.shot('5-old-desktop'); v.console(LOGIN, PASS, '/dev/vdb')
+    need(v.wait('KTEST-END', 1500), 'обновление дошло до конца'); L = v.log(); print(L[L.find('KTEST-UP'):])
+    for t, m in (('UPDATE: 0', 'обновилось без ошибок'), ('FILES: same', 'файлы, пароли и настройки те же'), ('GONE: 0 ', 'ни одна программа не пропала'), ('still removed', 'удалённая программа не вернулась'), ('GRUB_TIMEOUT=9', 'время меню загрузки осталось'), ('VERSION: 1.1', 'стоит новая версия')): need(t in L, m)
+    v.shot('6-after-update'); v.q('system_powerdown'); time.sleep(25); v.off()
+    v = VM('disk', disk='/tmp/disk.qcow2', script=DISK); time.sleep(120); v.shot('7-new-desktop'); v.console(LOGIN, PASS, '/dev/vdb')      # пароль не вводим: вход без пароля должен остаться
+    need(v.wait('KTEST-END', 180), 'обновлённая система отвечает'); L = v.log(); print(L[L.find('KTEST-DISK'):])
+    need('RUN kobos-dock: yes' in L, 'вход без пароля остался, рабочий стол запущен'); need('THEME: yes' in L, 'тема включилась'); v.key('ctrl', 'alt', 'f7'); time.sleep(5); v.shot('8-theme'); v.off(); sys.exit(0 if ok else 1)
 v = VM('disk', disk='/tmp/disk.qcow2', script=DISK); time.sleep(75); v.shot('5-login'); v.text(PASS + '\n'); time.sleep(50); v.shot('6-desktop'); v.console(LOGIN, PASS, '/dev/vdb')
 need(v.wait('KTEST-END', 180), 'система с диска отвечает'); L = v.log(); print(L[L.find('KTEST-DISK'):]); need('ext4' in L, 'система запущена с диска'); need('INTERNET: ok' in L, 'интернет после установки')
 need('RUN kobos-dock: yes' in L, 'рабочий стол запущен после входа'); need('THEME: yes' in L, 'тема «Новый год» добавилась и включилась'); v.key('ctrl', 'alt', 'f7'); time.sleep(5); v.shot('7-desktop-again'); v.off()

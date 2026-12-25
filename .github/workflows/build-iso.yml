@@ -25,12 +25,15 @@ jobs:
   draft:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - name: Черновик релиза
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "KOBos 1.1 Theme Update" --notes "Сборка идёт." --target "$GITHUB_SHA"
+          # этот файл скачивает кнопка «Обновить» в настройках KOBos
+          gh release upload "$TAG" kobos-install.sh --clobber
 
   iso:
     needs: draft
