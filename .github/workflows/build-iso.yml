@@ -32,8 +32,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "KOBos 1.1 Theme Update" --notes "Сборка идёт." --target "$GITHUB_SHA"
-          # этот файл скачивает кнопка «Обновить» в настройках KOBos
-          gh release upload "$TAG" kobos-install.sh --clobber
+          # эти файлы скачивает кнопка «Обновить» в настройках KOBos
+          python3 - <<'PY'
+          import hashlib, json, os, re
+          b = open('kobos-install.sh', 'rb').read(); v, n = re.search(r'^VER="(\S+) ?(.*)"$', b.decode(), re.M).groups()
+          assert 'v' + v == os.environ['TAG'], v
+          json.dump({'version': v, 'name': n, 'size': len(b), 'sha256': hashlib.sha256(b).hexdigest()}, open('update.json', 'w'))
+          PY
+          cat update.json
+          gh release upload "$TAG" kobos-install.sh update.json --clobber
 
   iso:
     needs: draft
