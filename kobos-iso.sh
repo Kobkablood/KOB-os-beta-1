@@ -12138,7 +12138,9 @@ pack_iso() {   # $1 имя файла, $2 метка, $3 место squashfs в�
   cp "$4" "$I/boot/vmlinuz"; cp "$5" "$I/boot/initrd.img"; [ -s "$I/boot/initrd.img" ]
   : > "$R/etc/machine-id"; rm -f "${R:?}/var/lib/dbus/machine-id" "${R:?}/root/.bash_history"
   undo; if [ -e "$R/proc/1" ]; then echo "Служебные папки не отключились. Перезагрузите компьютер и запустите снова."; exit 1; fi
-  for d in var/cache/apt var/cache/pacman/pkg var/lib/apt/lists tmp var/tmp etc/pacman.d/gnupg; do if [ -d "${R:?}/$d" ]; then find "${R:?}/$d" -xdev -mindepth 1 -delete; fi; done
+  # gpg-agent сам удаляет свои файлы, когда закрывается: сначала закрыть его, а исчезнувшие файлы не считать ошибкой
+  if [ -d "$R/etc/pacman.d/gnupg" ]; then in_ gpgconf --homedir /etc/pacman.d/gnupg --kill all >/dev/null 2>&1 || true; sleep 2; fi
+  for d in var/cache/apt var/cache/pacman/pkg var/lib/apt/lists tmp var/tmp etc/pacman.d/gnupg; do if [ -d "${R:?}/$d" ]; then find "${R:?}/$d" -ignore_readdir_race -xdev -mindepth 1 -delete; fi; done
   if [ -d "$R/etc/pacman.d/gnupg" ]; then rmdir "$R/etc/pacman.d/gnupg"; fi
   say "Сжимаю систему (10-30 минут)"
   mksquashfs "$R" "$I/$3" -comp zstd -Xcompression-level "${KOBOS_ZSTD:-22}" -b 1M -noappend -no-progress -wildcards -e 'proc/*' 'sys/*' 'dev/*' 'run/*' \
