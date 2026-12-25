@@ -1,0 +1,18 @@
+{
+  "kobtheme": 1,
+  "id": "new-year",
+  "name": ["Новый год", "New Year", "Новий рік", "Neujahr"],
+  "about": [
+    "Снег на доке и часах, снежный шар, салют и поздравление",
+    "Snow on the Dock and clock, a snowball, fireworks and a greeting",
+    "Сніг на доку й годиннику, снігова куля, салют і привітання",
+    "Schnee auf Dock und Uhr, ein Schneeball, Feuerwerk und ein Gruß"
+  ],
+  "author": "KOBos",
+  "icon": "kobos-snow",
+  "effects": {
+    "snow": { "amount": 1 },
+    "fireworks": { "hoursBefore": 2, "minutesAfter": 20, "sound": true },
+    "greeting": { "text": ["С Новым годом!", "Happy New Year!", "З Новим роком!", "Frohes neues Jahr!"] }
+  }
+}
