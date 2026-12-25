@@ -8,4 +8,4 @@
 1. Нажми «Скачать» и распакуй архив: внутри файл `new-year.kobtheme`.
 2. В KOBos: «Системные настройки», «Темы», «Добавить из файла…», выбери этот файл.
 
-Сейчас темы работают в [демо на сайте](https://kobos-download.pages.dev/demo/). В самой системе они появятся в KOBos 1.1.
+Темы работают в KOBos 1.1 и новее, а ещё в [демо на сайте](https://kobos-download.pages.dev/demo/). Стоит KOBos 1? [Обнови его без переустановки](https://github.com/Kobkablood/KOB-os-beta-1#readme).

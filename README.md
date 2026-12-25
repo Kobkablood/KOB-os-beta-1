@@ -1,15 +1,16 @@
-# KOBos 1
+# KOBos 1.1 Theme Update
 
 Своя система на Linux с рабочим столом из стекла. Один и тот же KOBos на трёх основах.
 
 - Сайт, видео и демо в браузере: https://kobos-download.pages.dev
-- Скачать ISO: [релиз KOBos 1](https://github.com/Kobkablood/KOB-os-beta-1/releases/tag/v1.0)
+- Скачать ISO: [последний релиз](https://github.com/Kobkablood/KOB-os-beta-1/releases/latest)
+- Темы: [скачать](themes)
 
 | Файл | Основа | Кому подойдёт |
 |---|---|---|
-| `kobos-1-debian-amd64.iso` | Debian 13 | Самая спокойная, редко меняется |
-| `kobos-1-ubuntu-amd64.iso` | Ubuntu 26.04 | Свежее ядро и драйверы |
-| `kobos-1-arch-amd64.iso` | Arch Linux | Всё самое новое |
+| `kobos-1.1-debian-amd64.iso` | Debian 13 | Самая спокойная, редко меняется |
+| `kobos-1.1-ubuntu-amd64.iso` | Ubuntu 26.04 | Свежее ядро и драйверы |
+| `kobos-1.1-arch-amd64.iso` | Arch Linux | Всё самое новое |
 
 Нужен компьютер x86_64 (не Mac на M1 и новее), 4 ГБ памяти, флешка от 8 ГБ.
 
@@ -29,6 +30,13 @@
 
 **Выбранный диск стирается целиком, вместе с Windows и всеми файлами.** Поставить рядом с Windows на тот же диск нельзя. Сначала попробуйте на пустом диске в VirtualBox.
 
+## Обновить KOBos 1 до 1.1 без переустановки
+Скачайте [`kobos-install.sh`](https://github.com/Kobkablood/KOB-os-beta-1/raw/main/kobos-install.sh) в «Загрузки» и введите в терминале:
+
+    sudo bash ~/Загрузки/kobos-install.sh
+
+Потом перезагрузите компьютер. Файлы и настройки останутся. Темы появятся в «Системных настройках», раздел «Темы».
+
 ## Если что-то не так
 - Чёрный экран: в меню загрузки выберите «KOBos: safe graphics».
 - Окна мерцают в VirtualBox: Настройки, «Окна», вид «Простой».
@@ -40,9 +48,9 @@
 
     sudo bash kobos-iso.sh debian      # или ubuntu, arch, all
 
-Готовые файлы появятся в папке `kobos-iso`. То же самое делает GitHub: вкладка Actions, «KOBos 1 ISO».
+Готовые файлы появятся в папке `kobos-iso`. То же самое делает GitHub: вкладка Actions, «KOBos ISO».
 
 `kobos-build.sh` это старая сборка Beta 1.
 
 ## In English
-KOBos 1 is a Linux desktop with a glass look, built on Debian 13, Ubuntu 26.04 or Arch Linux. Write the ISO to a USB stick with balenaEtcher, turn off Secure Boot and boot from it. The installer **erases the whole selected disk**.
+KOBos 1.1 is a Linux desktop with a glass look, built on Debian 13, Ubuntu 26.04 or Arch Linux. Write the ISO to a USB stick with balenaEtcher, turn off Secure Boot and boot from it. The installer **erases the whole selected disk**.
