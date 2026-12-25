@@ -46,7 +46,11 @@ bash /tmp/kobos-install.sh > /tmp/up.log 2>&1; echo "UPDATE: $?"; grep '  ! ' /t
 snap > /tmp/s2; pk > /tmp/p2; if diff /tmp/s1 /tmp/s2; then echo "FILES: same"; else echo "FILES: changed"; fi
 echo "GONE: $(comm -23 /tmp/p1 /tmp/p2 | wc -l) NEW: $(comm -13 /tmp/p1 /tmp/p2 | tr '\n' ' ')"; if command -v mousepad >/dev/null; then echo "REMOVED APP: back"; else echo "REMOVED APP: still removed"; fi
 grep -h '^GRUB_TIMEOUT=' /etc/default/grub.d/kobos.cfg /etc/default/grub 2>/dev/null | tail -1; echo "VERSION: $(cat /usr/lib/kobos/version)"
-python3 -c 'import sys; sys.path.insert(0,"/usr/lib/kobos"); import kobosupdate as k; print("CHECK:", k.current(), k.check(), k.live())'
+python3 -c 'import sys; sys.path.insert(0,"/usr/lib/kobos"); import kobosupdate as k, time
+for i in range(3):
+    try: print("CHECK:", k.current(), k.check(), k.live())
+    except Exception as e: print("CHECK: error", repr(e))
+    time.sleep(5)'
 echo KTEST-END; sync; exit
 '''
 
@@ -94,7 +98,9 @@ class VM:
         if user != 'kobos': s.text(pw + '\n')
         time.sleep(2); s.shot(s.name + '-console')
     def off(s):
-        s.q('quit'); s.p.wait(20)
+        try: s.q('quit')
+        except (OSError, ValueError): pass      # уже выключился сам
+        s.p.wait(20)
 
 if NEW:                                                             # самозапускаемый файл обновления лежит на отдельном диске
     size = os.path.getsize(NEW); X = '/tmp/new.img'; b = open(NEW, 'rb').read(); open(X, 'wb').write(b + b'\n' * (-len(b) % 1048576))
