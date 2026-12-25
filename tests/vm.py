@@ -25,7 +25,7 @@ exit
 '''
 THEME = rf'''
 P=$(pgrep -u {LOGIN} -f /usr/local/bin/kobos-dock | head -1); E=$(tr '\0' '\n' < /proc/$P/environ | grep -E '^(DISPLAY|DBUS_SESSION_BUS_ADDRESS|XAUTHORITY|XDG_RUNTIME_DIR|LANG)=')
-curl -fsSL -m 60 -o /tmp/theme.zip https://github.com/Kobkablood/KOB-os-beta-1/raw/main/themes/new-year.zip; chmod 644 /tmp/theme.zip
+curl -fsSL --retry 6 --retry-delay 10 -m 60 -o /tmp/theme.zip https://github.com/Kobkablood/KOB-os-beta-1/raw/main/themes/new-year.zip; chmod 644 /tmp/theme.zip
 (setsid sudo -u {LOGIN} env $E kobos-theme --add /tmp/theme.zip >/dev/null 2>&1 &) ; sleep 12
 if pgrep -f /usr/local/bin/kobos-theme >/dev/null; then echo "THEME: yes"; else echo "THEME: no"; fi
 '''
