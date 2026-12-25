@@ -1,7 +1,7 @@
-name: KOBos 1 ISO
+name: KOBos ISO
 
-# Собирает три образа (Debian, Ubuntu, Arch) и кладёт их в черновик релиза v1.0.
-# Запуск: вкладка Actions -> "KOBos 1 ISO" -> Run workflow.
+# Собирает три образа (Debian, Ubuntu, Arch) и кладёт их в черновик релиза v1.1.
+# Запуск: вкладка Actions -> "KOBos ISO" -> Run workflow.
 on:
   workflow_dispatch:
     inputs:
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TAG: v1.0
+  TAG: v1.1
 
 jobs:
   draft:
@@ -30,7 +30,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "KOBos 1" --notes "Сборка идёт." --target "$GITHUB_SHA"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "KOBos 1.1 Theme Update" --notes "Сборка идёт." --target "$GITHUB_SHA"
 
   iso:
     needs: draft
@@ -59,7 +59,7 @@ jobs:
 
       - name: Проверить размер
         run: |
-          size=$(stat -c %s kobos-iso/kobos-1-${{ matrix.base }}-amd64.iso); echo "$size"
+          size=$(stat -c %s kobos-iso/kobos-1.1-${{ matrix.base }}-amd64.iso); echo "$size"
           test "$size" -lt 2147483648 || { echo "Больше 2 ГБ, GitHub такой файл не примет"; exit 1; }
 
       - name: Положить в релиз
@@ -68,5 +68,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cd kobos-iso
-          for try in 1 2 3; do gh release upload "$TAG" kobos-1-${{ matrix.base }}-amd64.iso kobos-1-${{ matrix.base }}-amd64.iso.sha256 --clobber && exit 0; sleep 30; done
+          for try in 1 2 3; do gh release upload "$TAG" kobos-1.1-${{ matrix.base }}-amd64.iso kobos-1.1-${{ matrix.base }}-amd64.iso.sha256 --clobber && exit 0; sleep 30; done
           exit 1

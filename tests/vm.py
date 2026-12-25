@@ -22,7 +22,13 @@ printf '%s\n' /dev/vda {LOGIN} "Test User" {PASS} kobos ru_RU.UTF-8 Europe/Berli
 tail -5 /var/log/kobos-setup.log; echo KTEST-END; sync
 exit
 '''
-DISK = '#!/bin/sh\nexec >/dev/ttyS0 2>&1\necho; echo KTEST-DISK\n' + INFO + 'echo KTEST-END; sync\nexit\n'
+THEME = rf'''
+P=$(pgrep -u {LOGIN} -f /usr/local/bin/kobos-dock | head -1); E=$(tr '\0' '\n' < /proc/$P/environ | grep -E '^(DISPLAY|DBUS_SESSION_BUS_ADDRESS|XAUTHORITY|XDG_RUNTIME_DIR|LANG)=')
+curl -fsSL -m 60 -o /tmp/theme.zip https://github.com/Kobkablood/KOB-os-beta-1/raw/main/themes/new-year.zip; chmod 644 /tmp/theme.zip
+(setsid sudo -u {LOGIN} env $E kobos-theme --add /tmp/theme.zip >/dev/null 2>&1 &) ; sleep 12
+if pgrep -f /usr/local/bin/kobos-theme >/dev/null; then echo "THEME: yes"; else echo "THEME: no"; fi
+'''
+DISK = '#!/bin/sh\nexec >/dev/ttyS0 2>&1\necho; echo KTEST-DISK\n' + INFO + THEME + 'echo KTEST-END; sync\nexit\n'
 
 class VM:
     def __init__(s, name, iso=None, disk=None, script=None, uefi=True):
@@ -80,5 +86,5 @@ need(v.wait('KTEST-END', 1800), 'установка дошла до конца')
 need(re.search(r'^P 100', L, re.M), 'установщик сообщил 100%'); need('INTERNET: ok' in L, 'интернет в живой системе'); v.off()
 v = VM('disk', disk='/tmp/disk.qcow2', script=DISK); time.sleep(75); v.shot('5-login'); v.text(PASS + '\n'); time.sleep(50); v.shot('6-desktop'); v.console(LOGIN, PASS, '/dev/vdb')
 need(v.wait('KTEST-END', 180), 'система с диска отвечает'); L = v.log(); print(L[L.find('KTEST-DISK'):]); need('ext4' in L, 'система запущена с диска'); need('INTERNET: ok' in L, 'интернет после установки')
-need('RUN kobos-dock: yes' in L, 'рабочий стол запущен после входа'); v.key('ctrl', 'alt', 'f7'); time.sleep(5); v.shot('7-desktop-again'); v.off()
+need('RUN kobos-dock: yes' in L, 'рабочий стол запущен после входа'); need('THEME: yes' in L, 'тема «Новый год» добавилась и включилась'); v.key('ctrl', 'alt', 'f7'); time.sleep(5); v.shot('7-desktop-again'); v.off()
 sys.exit(0 if ok else 1)
