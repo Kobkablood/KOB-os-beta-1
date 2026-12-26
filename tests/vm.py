@@ -40,7 +40,7 @@ f=[I.new("RGB",(320,180),(i*25,60,250-i*25)) for i in range(10)]; f[0].save("/tm
  sleep 2; $W kobos-appearance --live aurora; sleep 30; echo; echo "WALL: $(moves)"; echo "CLEAR: $(grep -c kobos-clear /proc/$(pgrep -x xfdesktop | head -1)/maps) style $($W xfconf-query -c xfce4-desktop -lv | grep -c 'color-style *3')"; echo KTEST-WALL
  sleep 25; $W kobos-appearance --live /tmp/t.gif; sleep 20; echo; echo "GIF: $(moves)"; echo KTEST-GIF; sleep 15; $W kobos-appearance --wall /usr/share/kobos/walls/wave.jpg; sleep 8; if [ -e $F ]; then echo "OFF: no"; else echo "OFF: yes"; fi; echo KTEST-OFF
  $W kobos-appearance --live space; ($W kobos-settings wall >/dev/null 2>&1 &); sleep 20
- I=$($W xwininfo -root -tree | grep '"kobos-settings"' | grep -E ' [5-9][0-9][0-9]x| 1[0-9][0-9][0-9]x' | head -1 | awk '{print $1}'); echo; echo "SETWIN: $($W sh -c "import -window $I png:- | convert png:- -format %k info:")"; echo KTEST-SET) &   # окно нарисовано целиком, а не полоской
+ I=$($W xwininfo -root -tree | grep '"kobos-settings"' | grep -E ' [5-9][0-9][0-9]x| 1[0-9][0-9][0-9]x' | head -1 | awk '{{print $1}}'); echo; echo "SETWIN: $($W sh -c "import -window $I png:- | convert png:- -format %k info:")"; echo KTEST-SET) &   # окно нарисовано целиком, а не полоской
 '''
 DISK = '#!/bin/sh\nexec >/dev/ttyS0 2>&1\necho; echo KTEST-DISK\n' + INFO + THEME + 'echo KTEST-END; sync\n' + WALL
 
