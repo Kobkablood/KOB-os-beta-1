@@ -35,8 +35,11 @@ U=$(id -u {LOGIN}); W="sudo -u {LOGIN} env $E"; F=/run/user/$U/kobos-live.frame
 moves() {{ a=$(sha256sum < $F); sleep 4; b=$(sha256sum < $F); if [ -s $F ] && [ "$a" != "$b" ]; then echo yes; else echo no; fi; }}
 python3 -c 'from PIL import Image as I
 f=[I.new("RGB",(320,180),(i*25,60,250-i*25)) for i in range(10)]; f[0].save("/tmp/t.gif",save_all=True,append_images=f[1:],duration=120,loop=0)' 2>/dev/null || convert -delay 12 -size 320x180 xc:red xc:blue xc:green -loop 0 /tmp/t.gif || magick -delay 12 -size 320x180 xc:red xc:blue xc:green -loop 0 /tmp/t.gif; chmod 644 /tmp/t.gif
-(sleep 25; $W kobos-appearance --live aurora; sleep 30; echo; echo "WALL: $(moves)"; echo "CLEAR: $(grep -c kobos-clear /proc/$(pgrep -x xfdesktop | head -1)/maps) style $($W xfconf-query -c xfce4-desktop -lv | grep -c 'color-style *3')"; echo KTEST-WALL
- sleep 25; $W kobos-appearance --live /tmp/t.gif; sleep 20; echo; echo "GIF: $(moves)"; echo KTEST-GIF; sleep 15; $W kobos-appearance --wall /usr/share/kobos/walls/wave.jpg; sleep 8; if [ -e $F ]; then echo "OFF: no"; else echo "OFF: yes"; fi; echo KTEST-OFF) &
+(sleep 3; V=$(ps -C Xorg -o tty= | head -1 | tr -dc 0-9); echo "XVT: $V"; [ -n "$V" ] && chvt $V          # рабочий стол не на всех основах на 7-й консоли
+ sleep 20; pkill -f kobos-settings; pkill -f kobos-welcome          # под окном на весь экран обои стоят, поэтому мастер закрываем
+ sleep 2; $W kobos-appearance --live aurora; sleep 30; echo; echo "WALL: $(moves)"; echo "CLEAR: $(grep -c kobos-clear /proc/$(pgrep -x xfdesktop | head -1)/maps) style $($W xfconf-query -c xfce4-desktop -lv | grep -c 'color-style *3')"; echo KTEST-WALL
+ sleep 25; $W kobos-appearance --live /tmp/t.gif; sleep 20; echo; echo "GIF: $(moves)"; echo KTEST-GIF; sleep 15; $W kobos-appearance --wall /usr/share/kobos/walls/wave.jpg; sleep 8; if [ -e $F ]; then echo "OFF: no"; else echo "OFF: yes"; fi; echo KTEST-OFF
+ $W kobos-appearance --live space; ($W kobos-settings wall >/dev/null 2>&1 &); sleep 20; echo; echo KTEST-SET) &
 '''
 DISK = '#!/bin/sh\nexec >/dev/ttyS0 2>&1\necho; echo KTEST-DISK\n' + INFO + THEME + 'echo KTEST-END; sync\n' + WALL
 
@@ -113,8 +116,8 @@ class VM:
 
 def walls(v, n):
     """живые обои на экране рабочего стола"""
-    v.key('ctrl', 'alt', 'f7'); time.sleep(5); v.shot(f'{n}-theme')
-    a = v.wait('KTEST-WALL', 150); v.shot(f'{n + 1}-live-1'); time.sleep(4); v.shot(f'{n + 2}-live-2'); b = v.wait('KTEST-GIF', 120); v.shot(f'{n + 3}-gif'); c = v.wait('KTEST-OFF', 90); v.shot(f'{n + 4}-usual')
+    v.wait('XVT:', 20); time.sleep(6); v.shot(f'{n}-theme')
+    a = v.wait('KTEST-WALL', 150); v.shot(f'{n + 1}-live-1'); time.sleep(4); v.shot(f'{n + 2}-live-2'); b = v.wait('KTEST-GIF', 120); v.shot(f'{n + 3}-gif'); c = v.wait('KTEST-OFF', 90); v.shot(f'{n + 4}-usual'); v.wait('KTEST-SET', 60); v.shot(f'{n + 5}-settings')
     L = v.log(); print(L[L.find('KTEST-END'):]); need(a and 'WALL: yes' in L, 'живые обои двигаются'); need(re.search('CLEAR: [1-9]', L), 'под значками видно анимацию'); need(b and 'GIF: yes' in L, 'свой GIF двигается'); need(c and 'OFF: yes' in L, 'обычные обои вернулись')
 
 if NEW:                                                             # самозапускаемый файл обновления лежит на отдельном диске
