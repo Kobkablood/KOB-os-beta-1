@@ -40,7 +40,8 @@ f=[I.new("RGB",(320,180),(i*25,60,250-i*25)) for i in range(10)]; f[0].save("/tm
  sleep 2; $W kobos-appearance --live aurora; sleep 30; echo; echo "WALL: $(moves)"; echo "CLEAR: $(grep -c kobos-clear /proc/$(pgrep -x xfdesktop | head -1)/maps) style $($W xfconf-query -c xfce4-desktop -lv | grep -c 'color-style *3')"; echo KTEST-WALL
  sleep 25; $W kobos-appearance --live /tmp/t.gif; sleep 20; echo; echo "GIF: $(moves)"; echo KTEST-GIF; sleep 15; $W kobos-appearance --wall /usr/share/kobos/walls/wave.jpg; sleep 8; if [ -e $F ]; then echo "OFF: no"; else echo "OFF: yes"; fi; echo KTEST-OFF
  $W kobos-appearance --live space; ($W kobos-settings wall >/dev/null 2>&1 &); sleep 20
- I=$($W xwininfo -root -tree | grep '"kobos-settings"' | grep -E ' [5-9][0-9][0-9]x| 1[0-9][0-9][0-9]x' | head -1 | awk '{{print $1}}'); echo; echo "SETWIN: $($W sh -c "import -window $I png:- | convert png:- -format %k info:")"; echo KTEST-SET) &   # окно нарисовано целиком, а не полоской
+ for I in $($W xprop -root _NET_CLIENT_LIST | sed 's/.*#//;s/,/ /g'); do $W xprop -id $I WM_CLASS | grep -q kobos-settings && break; done
+ echo; echo "SETWIN: $($W sh -c "import -window $I /tmp/w.png; convert /tmp/w.png -format %k info:")"; $W sh -c 'import -window root /tmp/r.png; convert /tmp/r.png -resize 1100x -quality 80 /tmp/r.jpg'; echo SCREEN-BEGIN; base64 -w 100 /tmp/r.jpg; echo SCREEN-END; echo KTEST-SET) &   # окно нарисовано целиком, а не полоской
 '''
 DISK = '#!/bin/sh\nexec >/dev/ttyS0 2>&1\necho; echo KTEST-DISK\n' + INFO + THEME + 'echo KTEST-END; sync\n' + WALL
 
@@ -118,8 +119,11 @@ class VM:
 def walls(v, n):
     """живые обои на экране рабочего стола"""
     v.wait('XVT:', 20); time.sleep(6); v.shot(f'{n}-theme')
-    a = v.wait('KTEST-WALL', 150); v.shot(f'{n + 1}-live-1'); time.sleep(4); v.shot(f'{n + 2}-live-2'); b = v.wait('KTEST-GIF', 120); v.shot(f'{n + 3}-gif'); c = v.wait('KTEST-OFF', 90); v.shot(f'{n + 4}-usual'); v.wait('KTEST-SET', 60); v.shot(f'{n + 5}-settings')
-    L = v.log(); print(L[L.find('KTEST-END'):]); need(a and 'WALL: yes' in L, 'живые обои двигаются'); need(re.search('CLEAR: [1-9]', L), 'под значками видно анимацию'); need(b and 'GIF: yes' in L, 'свой GIF двигается'); m = re.search(r'SETWIN: (\d+)', L); need(m and int(m[1]) > 1000, 'окно настроек нарисовано целиком'); need(c and 'OFF: yes' in L, 'обычные обои вернулись')
+    a = v.wait('KTEST-WALL', 150); v.shot(f'{n + 1}-live-1'); time.sleep(4); v.shot(f'{n + 2}-live-2'); b = v.wait('KTEST-GIF', 120); v.shot(f'{n + 3}-gif'); c = v.wait('KTEST-OFF', 90); v.shot(f'{n + 4}-usual'); v.wait('KTEST-SET', 150); v.shot(f'{n + 5}-settings')
+    L = v.log(); g = re.search('SCREEN-BEGIN(.*?)SCREEN-END', L, re.S)      # снимок самого рабочего стола, а не консоли
+    if g:
+        import base64; open(f'{OUT}/{n + 6}-screen.jpg', 'wb').write(base64.b64decode(re.sub(r'[^A-Za-z0-9+/=]', '', g[1]))); L = L.replace(g[0], '')
+    print(L[L.find('KTEST-END'):]); need(a and 'WALL: yes' in L, 'живые обои двигаются'); need(re.search('CLEAR: [1-9]', L), 'под значками видно анимацию'); need(b and 'GIF: yes' in L, 'свой GIF двигается'); m = re.search(r'SETWIN: (\d+)', L); need(m and int(m[1]) > 1000, 'окно настроек нарисовано целиком'); need(c and 'OFF: yes' in L, 'обычные обои вернулись')
 
 if NEW:                                                             # самозапускаемый файл обновления лежит на отдельном диске
     size = os.path.getsize(NEW); X = '/tmp/new.img'; b = open(NEW, 'rb').read(); open(X, 'wb').write(b + b'\n' * (-len(b) % 1048576))
