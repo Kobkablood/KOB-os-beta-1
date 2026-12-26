@@ -1,6 +1,8 @@
-# KOBos 1.1 Theme Update
+# KOBos 1.2
 
 Своя система на Linux с рабочим столом из стекла. Один и тот же KOBos на трёх основах.
+
+**Новое в 1.2:** живые обои. Восемь готовых, а ещё можно поставить своё видео (MP4, WebM) или GIF. Стекло часов и дока двигается вместе с ними. «Системные настройки», «Обои», «Живые обои».
 
 - Сайт, видео и демо в браузере: https://kobos-download.pages.dev
 - Скачать ISO: [последний релиз](https://github.com/Kobkablood/KOB-os-beta-1/releases/latest)
@@ -8,9 +10,9 @@
 
 | Файл | Основа | Кому подойдёт |
 |---|---|---|
-| `kobos-1.1-debian-amd64.iso` | Debian 13 | Самая спокойная, редко меняется |
-| `kobos-1.1-ubuntu-amd64.iso` | Ubuntu 26.04 | Свежее ядро и драйверы |
-| `kobos-1.1-arch-amd64.iso` | Arch Linux | Всё самое новое |
+| `kobos-1.2-debian-amd64.iso` | Debian 13 | Самая спокойная, редко меняется |
+| `kobos-1.2-ubuntu-amd64.iso` | Ubuntu 26.04 | Свежее ядро и драйверы |
+| `kobos-1.2-arch-amd64.iso` | Arch Linux | Всё самое новое |
 
 Нужен компьютер x86_64 (не Mac на M1 и новее), 4 ГБ памяти, флешка от 8 ГБ.
 
@@ -56,4 +58,4 @@
 `kobos-build.sh` это старая сборка Beta 1.
 
 ## In English
-KOBos 1.1 is a Linux desktop with a glass look, built on Debian 13, Ubuntu 26.04 or Arch Linux. Write the ISO to a USB stick with balenaEtcher, turn off Secure Boot and boot from it. The installer **erases the whole selected disk**.
+KOBos 1.2 is a Linux desktop with a glass look and live wallpapers, built on Debian 13, Ubuntu 26.04 or Arch Linux. Write the ISO to a USB stick with balenaEtcher, turn off Secure Boot and boot from it. The installer **erases the whole selected disk**.

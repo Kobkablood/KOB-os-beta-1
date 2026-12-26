@@ -34,10 +34,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release download v1.1 -p 'kobos-1.1-${{ matrix.base }}-amd64.iso*'
-          sha256sum -c kobos-1.1-${{ matrix.base }}-amd64.iso.sha256
+          gh release download v1.2 -p 'kobos-1.2-${{ matrix.base }}-amd64.iso*'
+          sha256sum -c kobos-1.2-${{ matrix.base }}-amd64.iso.sha256
       - name: Проверить
-        run: python3 tests/vm.py kobos-1.1-${{ matrix.base }}-amd64.iso shots
+        run: python3 tests/vm.py kobos-1.2-${{ matrix.base }}-amd64.iso shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -65,7 +65,7 @@ jobs:
         run: |
           gh release download v1.0 -p 'kobos-1-${{ matrix.base }}-amd64.iso*'
           sha256sum -c kobos-1-${{ matrix.base }}-amd64.iso.sha256
-          mkdir new; gh release download v1.1 -p kobos-install.sh -D new
+          mkdir new; gh release download v1.2 -p kobos-install.sh -D new
       - name: Обновить KOBos 1 и проверить
         run: python3 tests/vm.py kobos-1-${{ matrix.base }}-amd64.iso shots new/kobos-install.sh
       - uses: actions/upload-artifact@v4

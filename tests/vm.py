@@ -29,7 +29,16 @@ curl -fsSL --retry 6 --retry-delay 10 -m 60 -o /tmp/theme.zip https://github.com
 (setsid sudo -u {LOGIN} env $E kobos-theme --add /tmp/theme.zip >/dev/null 2>&1 &) ; sleep 12
 if pgrep -f /usr/local/bin/kobos-theme >/dev/null; then echo "THEME: yes"; else echo "THEME: no"; fi
 '''
-DISK = '#!/bin/sh\nexec >/dev/ttyS0 2>&1\necho; echo KTEST-DISK\n' + INFO + THEME + 'echo KTEST-END; sync\nexit\n'
+# живые обои: включаем, пока на экране рабочий стол, и смотрим, меняются ли кадры, прозрачен ли стол и двигается ли свой GIF
+WALL = rf'''
+U=$(id -u {LOGIN}); W="sudo -u {LOGIN} env $E"; F=/run/user/$U/kobos-live.frame
+moves() {{ a=$(sha256sum < $F); sleep 4; b=$(sha256sum < $F); if [ -s $F ] && [ "$a" != "$b" ]; then echo yes; else echo no; fi; }}
+python3 -c 'from PIL import Image as I
+f=[I.new("RGB",(320,180),(i*25,60,250-i*25)) for i in range(10)]; f[0].save("/tmp/t.gif",save_all=True,append_images=f[1:],duration=120,loop=0)' 2>/dev/null || convert -delay 12 -size 320x180 xc:red xc:blue xc:green -loop 0 /tmp/t.gif || magick -delay 12 -size 320x180 xc:red xc:blue xc:green -loop 0 /tmp/t.gif; chmod 644 /tmp/t.gif
+(sleep 25; $W kobos-appearance --live aurora; sleep 30; echo; echo "WALL: $(moves)"; echo "CLEAR: $(grep -c kobos-clear /proc/$(pgrep -x xfdesktop | head -1)/maps) style $($W xfconf-query -c xfce4-desktop -lv | grep -c 'color-style *3')"; echo KTEST-WALL
+ sleep 25; $W kobos-appearance --live /tmp/t.gif; sleep 20; echo; echo "GIF: $(moves)"; echo KTEST-GIF; sleep 15; $W kobos-appearance --wall /usr/share/kobos/walls/wave.jpg; sleep 8; if [ -e $F ]; then echo "OFF: no"; else echo "OFF: yes"; fi; echo KTEST-OFF) &
+'''
+DISK = '#!/bin/sh\nexec >/dev/ttyS0 2>&1\necho; echo KTEST-DISK\n' + INFO + THEME + 'echo KTEST-END; sync\n' + WALL
 
 # обновление: человек поменял настройки, удалил программу и положил файлы; после обновления всё должно остаться
 UP = lambda size: rf'''#!/bin/sh
@@ -102,6 +111,12 @@ class VM:
         except (OSError, ValueError): pass      # уже выключился сам
         s.p.wait(20)
 
+def walls(v, n):
+    """живые обои на экране рабочего стола"""
+    v.key('ctrl', 'alt', 'f7'); time.sleep(5); v.shot(f'{n}-theme')
+    a = v.wait('KTEST-WALL', 150); v.shot(f'{n + 1}-live-1'); time.sleep(4); v.shot(f'{n + 2}-live-2'); b = v.wait('KTEST-GIF', 120); v.shot(f'{n + 3}-gif'); c = v.wait('KTEST-OFF', 90); v.shot(f'{n + 4}-usual')
+    L = v.log(); print(L[L.find('KTEST-END'):]); need(a and 'WALL: yes' in L, 'живые обои двигаются'); need(re.search('CLEAR: [1-9]', L), 'под значками видно анимацию'); need(b and 'GIF: yes' in L, 'свой GIF двигается'); need(c and 'OFF: yes' in L, 'обычные обои вернулись')
+
 if NEW:                                                             # самозапускаемый файл обновления лежит на отдельном диске
     size = os.path.getsize(NEW); X = '/tmp/new.img'; b = open(NEW, 'rb').read(); open(X, 'wb').write(b + b'\n' * (-len(b) % 1048576))
 ok = True
@@ -116,12 +131,12 @@ need(re.search(r'^P 100', L, re.M), 'установщик сообщил 100%');
 if NEW:
     v = VM('up', disk='/tmp/disk.qcow2', script=UP(size), extra=X); time.sleep(75); v.text(PASS + '\n'); time.sleep(50); v.shot('5-old-desktop'); v.console(LOGIN, PASS, '/dev/vdb')
     need(v.wait('KTEST-END', 1500), 'обновление дошло до конца'); L = v.log(); print(L[L.find('KTEST-UP'):])
-    for t, m in (('UPDATE: 0', 'обновилось без ошибок'), ('FILES: same', 'файлы, пароли и настройки те же'), ('GONE: 0 ', 'ни одна программа не пропала'), ('still removed', 'удалённая программа не вернулась'), ('GRUB_TIMEOUT=9', 'время меню загрузки осталось'), ('VERSION: 1.1', 'стоит новая версия')): need(t in L, m)
+    for t, m in (('UPDATE: 0', 'обновилось без ошибок'), ('FILES: same', 'файлы, пароли и настройки те же'), ('GONE: 0 ', 'ни одна программа не пропала'), ('still removed', 'удалённая программа не вернулась'), ('GRUB_TIMEOUT=9', 'время меню загрузки осталось'), ('VERSION: 1.2', 'стоит новая версия')): need(t in L, m)
     v.shot('6-after-update'); v.q('system_powerdown'); time.sleep(25); v.off()
     v = VM('disk', disk='/tmp/disk.qcow2', script=DISK); time.sleep(120); v.shot('7-new-desktop'); v.console(LOGIN, PASS, '/dev/vdb')      # пароль не вводим: вход без пароля должен остаться
     need(v.wait('KTEST-END', 180), 'обновлённая система отвечает'); L = v.log(); print(L[L.find('KTEST-DISK'):])
-    need('RUN kobos-dock: yes' in L, 'вход без пароля остался, рабочий стол запущен'); need('THEME: yes' in L, 'тема включилась'); v.key('ctrl', 'alt', 'f7'); time.sleep(5); v.shot('8-theme'); v.off(); sys.exit(0 if ok else 1)
+    need('RUN kobos-dock: yes' in L, 'вход без пароля остался, рабочий стол запущен'); need('THEME: yes' in L, 'тема включилась'); walls(v, 8); v.off(); sys.exit(0 if ok else 1)
 v = VM('disk', disk='/tmp/disk.qcow2', script=DISK); time.sleep(75); v.shot('5-login'); v.text(PASS + '\n'); time.sleep(50); v.shot('6-desktop'); v.console(LOGIN, PASS, '/dev/vdb')
 need(v.wait('KTEST-END', 180), 'система с диска отвечает'); L = v.log(); print(L[L.find('KTEST-DISK'):]); need('ext4' in L, 'система запущена с диска'); need('INTERNET: ok' in L, 'интернет после установки')
-need('RUN kobos-dock: yes' in L, 'рабочий стол запущен после входа'); need('THEME: yes' in L, 'тема «Новый год» добавилась и включилась'); v.key('ctrl', 'alt', 'f7'); time.sleep(5); v.shot('7-desktop-again'); v.off()
+need('RUN kobos-dock: yes' in L, 'рабочий стол запущен после входа'); need('THEME: yes' in L, 'тема «Новый год» добавилась и включилась'); walls(v, 7); v.off()
 sys.exit(0 if ok else 1)
